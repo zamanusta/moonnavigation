@@ -11,6 +11,7 @@ import { Toz } from './toz.js';
 import { Ses } from './ses.js';
 import { bolge } from './bolgeler.js';
 import { nesneKur } from './nesneler.js';
+import { VR, sar } from './vr.js';
 
 const $ = i => document.getElementById(i), sik = (v, a, b) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180;
 const ANAHTAR = 'ay-gezinti-1';
@@ -30,6 +31,7 @@ async function kur() {
   cizer.toneMapping = T.ACESFilmicToneMapping; cizer.toneMappingExposure = 1.3; cizer.shadowMap.enabled = true; cizer.shadowMap.type = T.PCFSoftShadowMap;
 
   const sahne = new T.Scene(), kam = new T.PerspectiveCamera(62, 1, .3, 90000), arazi = new Arazi(sahne, cizer), kayalar = new Kayalar(sahne, yuks), gok = new Gok(sahne, cizer), son = new Son(cizer, sahne, kam);
+  const vr = new VR(cizer, sahne, kam); vr.peceAcik = kayit.pece !== false;      // kam, VR gövdesine bağlanır; VR dışında gövde yerinde durur
   let ry, rota = [], NOKTALAR = [], istek = 0;
   // yükleme: bölgenin dört dosyası iner, açılır ve sahneye takılır
   const resim = b => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => no(new Error('Doku açılamadı')); i.src = u; });
@@ -44,7 +46,7 @@ async function kur() {
     Object.assign(dunya, { id: b.id, taban: b.taban, ox: meta.uzak.dogu, oz: meta.uzak.guney || 0, la: meta.konum.enlem, lo: meta.konum.boylam, yakin, uzak });
     arazi.yukle(yakin, uzak, doku(ri), doku(ru)); ry = ri; NOKTALAR = b.noktalar; kayalar.yogun = b.kaya; kayalar.sabit = nesneKur(b.id, sahne, yuks); kayalar.hx = null; return true;
   }
-  const baslaYaz = (m, o) => { $('basla').disabled = true; $('basla').style.setProperty('--oran', o); $('yukle').textContent = o < 1 ? `${m}, %${Math.round(o * 100)}` : m; };
+  const baslaYaz = (m, o) => { $('basla').disabled = $('bVR').disabled = true; $('basla').style.setProperty('--oran', o); $('yukle').textContent = o < 1 ? `${m}, %${Math.round(o * 100)}` : m; };
   const ilkArac = ARACLAR.find(a => a.id === kayit.arac) || ARACLAR[0];
   const yerler = kayit.yerler || {};
   await bolgeYukle(kayit.bolge || ilkArac.bolge, baslaYaz);
@@ -59,14 +61,14 @@ async function kur() {
     else arac.yer(n.x + 9, n.z - 9, Math.atan2(n.x + 9 - q.x, n.z - 9 - q.z));
   }
   yerles();
-  const kaydet = () => { yerler[dunya.id] = { x: arac.p.x, z: arac.p.z, yon: arac.yon }; try { localStorage.setItem(ANAHTAR, JSON.stringify({ yerler, bolge: dunya.id, saat: d.saat, arac: arac.o.id, bulunan: [...d.bulunan] })); } catch {} };
+  const kaydet = () => { yerler[dunya.id] = { x: arac.p.x, z: arac.p.z, yon: arac.yon }; try { localStorage.setItem(ANAHTAR, JSON.stringify({ yerler, bolge: dunya.id, saat: d.saat, arac: arac.o.id, bulunan: [...d.bulunan], pece: vr.peceAcik })); } catch {} };
   setInterval(() => d.mod !== 'giris' && $('gecis').hidden && kaydet(), 5000);
 
   // kalite ve boyut
   // Herkes orta kalitede (telefonda hafif) başlar; kare hızı yüksekse masaüstünde tam kaliteye çıkılır.
   let kalite = 1, duzey = -1, kIstek = 0;                        // görüntü düzeyi: 0 hafif (telefon), 1 orta, 2 tam
   const duzeyi = k => k < 1 || dokunmatik && k === 1 ? 0 : k === 1 ? 1 : 2;
-  const boy = () => { const u = duzeyi(kalite); if (u !== duzey) { duzey = u; arazi.kaliteAyar(u); son.kalite(u); }
+  const boy = () => { if (cizer.xr.isPresenting) return; const u = duzeyi(kalite); if (u !== duzey) { duzey = u; arazi.kaliteAyar(u); son.kalite(u); }
     const w = innerWidth, h = innerHeight; cizer.setPixelRatio(kalite === .7 ? .7 : Math.min(devicePixelRatio, kalite)); cizer.setSize(w, h, false); kam.aspect = w / h; kam.fov = w < h ? 76 : 62; kam.updateProjectionMatrix(); };
   // Yeni düzeyin gölgelendiricileri arka planda derlenir, sonra geçilir
   async function kaliteKoy(k) { const no = ++kIstek; if (duzeyi(k) !== duzey) await son.hazirla(duzeyi(k), arazi); if (no !== kIstek) return; kalite = k; $('aKalite').value = String(k); boy(); topl = say = 0; }
@@ -108,8 +110,8 @@ async function kur() {
     if (d.mod === 'surus') {
       if (Math.abs(arac.hiz) > 1.5 || arac.havada) return ipucu('Önce aracı durdurun');
       arac.hiz = 0; const c = Math.cos(arac.yon), s = Math.sin(arac.yon); const yn = arac.o.tx + 1.4; yaya.p.set(arac.p.x - yn * c, 0, arac.p.z + yn * s); yaya.p.y = yuks(yaya.p.x, yaya.p.z); yaya.vy = 0; yaya.v.set(0, 0); d.mod = 'yaya'; bak.yaw = arac.yon; bak.pitch = 0;
-      ipucu(dokunmatik ? 'Yürüyorsunuz. Yerçekimi Dünya’nın altıda biri, zıplamayı deneyin. Araca dönmek için menüyü açın' : 'Yürüyorsunuz. Boşluk tuşuyla zıplayın, yerçekimi Dünya’nın altıda biri', 6);
-    } else if (d.mod === 'yaya') { if (yaya.p.distanceTo(arac.p) > 6) return ipucu(`Araç ${Math.round(yaya.p.distanceTo(arac.p))} metre uzakta, yanına gidin`); d.mod = 'surus'; bak.yaw = 0; bak.pitch = .2; }
+      ipucu(vr.oturum ? 'Yürüyorsunuz. A ile zıplayın, yerçekimi Dünya’nın altıda biri' : dokunmatik ? 'Yürüyorsunuz. Yerçekimi Dünya’nın altıda biri, zıplamayı deneyin. Araca dönmek için menüyü açın' : 'Yürüyorsunuz. Boşluk tuşuyla zıplayın, yerçekimi Dünya’nın altıda biri', 6);
+    } else if (d.mod === 'yaya') { if (yaya.p.distanceTo(arac.p) > 6) return ipucu(`Araç ${Math.round(yaya.p.distanceTo(arac.p))} metre uzakta, yanına gidin`); d.mod = 'surus'; bak.yaw = 0; bak.pitch = .2; vr.hizala(); }
     $('bIn').textContent = d.mod === 'yaya' ? 'Araca bin' : 'Araçtan in'; $('bZipla').hidden = d.mod !== 'yaya';
   }
   function zipla() { if (d.mod === 'yaya' && yaya.yerde) { yaya.vy = 2.3; toz.ayak(yaya.p.x, yaya.p.z, 1); yaya.yerde = false; } }
@@ -128,6 +130,7 @@ async function kur() {
   const kp = new T.Vector3(), hd = new T.Vector3(), tmp = new T.Vector3(), eul = new T.Euler(0, 0, 0, 'YXZ'); let izYaw = arac.yon, sarsinti = 0;
   const azalt = matchMedia('(prefers-reduced-motion:reduce)').matches;
   function kamera(dt) {
+    if (vr.oturum) return kameraVR(dt);
     const p = arac.p, o = arac.o, k = o.k;
     const yk = Math.max(.08, .3 * k); if (kam.near !== yk) { kam.near = yk; kam.updateProjectionMatrix(); }      // küçük araca yaklaşınca kesilmesin
     if (d.mod === 'giris') { const a = arac.yon + .75 + (azalt ? 0 : Math.sin(d.t * .06) * .35); kam.position.set(p.x + Math.sin(a) * 7.5 * k, 0, p.z + Math.cos(a) * 7.5 * k); kam.position.y = Math.max(yuks(kam.position.x, kam.position.z) + .9 * k, p.y + 1.5 * k); hd.set(p.x, p.y + 1.55 * k, p.z); kam.up.set(0, 1, 0); kam.lookAt(hd); return; }
@@ -152,8 +155,8 @@ async function kur() {
   const ben = () => d.mod === 'yaya' ? yaya.p : arac.p, yonum = () => -(d.mod === 'yaya' ? bak.yaw : arac.yon);
   // Apollo 17 mürettebatının gerçekte izlediği yol, üç gezi üç renk
   const rotaCiz = (x, P, kal) => { x.save(); x.lineWidth = kal; x.lineJoin = 'round'; x.setLineDash([kal * 3, kal * 2.2]); rota.forEach((y, i) => { x.strokeStyle = ROTA[i]; x.beginPath(); y.forEach((q, j) => { const [X, Y] = P(q); j ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.stroke(); }); x.restore(); };
-  function mini() {
-    const [x, w] = tuvalBoy($('miniT')), p = ben(), AL = 900, k = w / AL, kx = (p.x + YAKIN / 2 - AL / 2) / H1, kz = (p.z + YAKIN / 2 - AL / 2) / H1; x.fillStyle = KOYU; x.fillRect(0, 0, w, w); x.drawImage(taban, kx, kz, AL / H1, AL / H1, 0, 0, w, w); rotaCiz(x, q => [w / 2 + (q[0] - p.x) * k, w / 2 + (q[1] - p.z) * k], 1.5);
+  function mini(hx, hw) {
+    const [x, w] = hx ? [hx, hw] : tuvalBoy($('miniT')), p = ben(), AL = 900, k = w / AL, kx = (p.x + YAKIN / 2 - AL / 2) / H1, kz = (p.z + YAKIN / 2 - AL / 2) / H1; x.fillStyle = KOYU; x.fillRect(0, 0, w, w); x.drawImage(taban, kx, kz, AL / H1, AL / H1, 0, 0, w, w); rotaCiz(x, q => [w / 2 + (q[0] - p.x) * k, w / 2 + (q[1] - p.z) * k], 1.5);
     const ciz = (n, h) => { let X = (n.x - p.x) * k, Y = (n.z - p.z) * k; const l = Math.hypot(X, Y), m = w / 2 - 12; if (l > m) { X *= m / l; Y *= m / l; } nokta(x, w / 2 + X, w / 2 + Y, l > m ? 4 : 6, d.bulunan.has(n.id), h); };
     NOKTALAR.forEach(n => ciz(n)); if (d.hedef) ciz(d.hedef, true); if (d.mod === 'yaya') nokta(x, w / 2 + (arac.p.x - p.x) * k, w / 2 + (arac.p.z - p.z) * k, 5, true); ok(x, w / 2, w / 2, yonum(), 9);
   }
@@ -204,7 +207,7 @@ async function kur() {
     haritaBoya(); izler.sil(); d.hedef = null; $('kart').hidden = true; if (d.mod === 'yaya') { d.mod = 'surus'; $('bIn').textContent = 'Araçtan in'; $('bZipla').hidden = true; }
     yerles(); izYaw = arac.yon; bak.yaw = 0; bak.pitch = .2; $('gecis').hidden = true; if (giris) basHazir(); else { kaydet(); ipucu(bolge(id).ad, 4); } duyur('bolge', bolge(id));
   }
-  function basHazir() { $('basla').disabled = false; $('yukle').textContent = yerler[dunya.id] ? 'Kaldığım yerden devam et' : 'Sürmeye başla';  }
+  function basHazir() { $('basla').disabled = $('bVR').disabled = false; $('yukle').textContent = yerler[dunya.id] ? 'Kaldığım yerden devam et' : 'Sürmeye başla';  }
   for (const ad of ['kunye']) document.querySelectorAll(`[data-${ad}]`).forEach(b => b.onclick = () => { kapat(); tus.clear(); $(ad).hidden = false; $(ad).scrollTop = 0; $(ad).querySelector('[data-kapat]').focus(); });
   function garajCiz() {
     document.querySelectorAll('#secim button,#aracListe button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === arac.o.id)); $('secimBilgi').textContent = `${arac.o.kunye}, ${bolge(arac.o.bolge).ad}. ${arac.o.olcu}. ${arac.o.bilgi}`;
@@ -215,15 +218,94 @@ async function kur() {
   const tekArac = ARACLAR.length < 2; $('bArac').hidden = $('secim').hidden = $('secimBilgi').hidden = tekArac;
   function garajAc() { if (tekArac) return; kapat(); tus.clear(); $('garaj').hidden = false; garajCiz(); } $('bArac').onclick = garajAc; garajCiz();
 
-  function pusula() {
-    const [x, w] = tuvalBoy($('serit')), p = ben(), y = d.mod === 'yaya' ? -bak.yaw : -(arac.yon + (d.kamera ? bak.yaw : izYaw - arac.yon + bak.yaw)), fark = a => Math.atan2(Math.sin(a - y), Math.cos(a - y)), A = 1.15, X = f => w / 2 + f / A * w / 2; x.textAlign = 'center'; x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 5;
+  function pusula(hx, hw) {
+    const [x, w] = hx ? [hx, hw] : tuvalBoy($('serit')), p = ben(), y = d.mod === 'yaya' ? -bak.yaw : -(arac.yon + (d.kamera ? bak.yaw : izYaw - arac.yon + bak.yaw)), fark = a => Math.atan2(Math.sin(a - y), Math.cos(a - y)), A = 1.15, X = f => w / 2 + f / A * w / 2; x.textAlign = 'center'; x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 5;
     for (let i = 0; i < 24; i++) { const f = fark(i * Math.PI / 12); if (Math.abs(f) > A) continue; const b = i % 3 === 0; x.fillStyle = YAZI; if (b) { x.font = font(i % 6 ? 15 : 19); x.fillText(['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'][i / 3], X(f), 19); } else x.fillRect(X(f) - 1, 8, 2, 9); }
     x.font = font(14); let son = []; { const f = fark(Math.atan2(gok.dunyaY.x, -gok.dunyaY.z)); if (Math.abs(f) < A) { const q = X(f); x.fillStyle = '#8fc1ee'; x.beginPath(); x.arc(q, 32, 4.5, 0, 7); x.fill(); x.fillText('Dünya', q, 53); son.push(q); } }
     for (const n of [...(d.hedef ? [d.hedef] : []), ...NOKTALAR.map(n => ({ ...n, u: Math.hypot(n.x - p.x, n.z - p.z) })).sort((a, b) => a.u - b.u)]) { const f = fark(Math.atan2(n.x - p.x, -(n.z - p.z))); if (Math.abs(f) > A) continue; const q = X(f), m = uzMetin(Math.hypot(n.x - p.x, n.z - p.z)); nokta(x, q, 32, 4.5, d.bulunan.has(n.id), n.id === 'hedef'); if (son.every(s => Math.abs(s - q) > 58)) { x.fillStyle = n.id === 'hedef' ? '#fff' : MAVI; x.fillText(m, q, 53); son.push(q); } }
     x.shadowBlur = 0;
   }
-  let kartT; function bul(n) { d.bulunan.add(n.id); kaydet(); ses.bul(); $('kartUst').textContent = `Keşfedildi, ${NOKTALAR.filter(q => d.bulunan.has(q.id)).length}/${NOKTALAR.length}`; $('kart').querySelector('h2').textContent = n.ad; $('kartBilgi').textContent = n.bilgi; $('kart').hidden = false; clearTimeout(kartT); kartT = setTimeout(() => $('kart').hidden = true, 16000); duyur('bulundu', n); }
+  let kartT; function bul(n) { d.bulunan.add(n.id); kaydet(); ses.bul(); vr.titret(.8, 180); $('kartUst').textContent = `Keşfedildi, ${NOKTALAR.filter(q => d.bulunan.has(q.id)).length}/${NOKTALAR.length}`; $('kart').querySelector('h2').textContent = n.ad; $('kartBilgi').textContent = n.bilgi; $('kart').hidden = false; clearTimeout(kartT); kartT = setTimeout(() => $('kart').hidden = true, 16000); duyur('bulundu', n); }
   $('kartKapat').onclick = () => { $('kart').hidden = true; tuval.focus({ preventScroll: true }); };
+
+  // VR (Meta Quest): Quest Tarayıcısında "VR’da oyna". Sol çubuk sür, yürü; sağ tetik gaz, sol tetik geri; kavrama hızlı; A fren, zıpla; B in, bin;
+  // X kamera; Y far; sağ çubuk 30° döndürür, ona basmak en yakın keşfedilmemiş noktaya ışınlar; sol çubuğa basmak durmuş aracı düzeltir.
+  const DON = Math.PI / 6, goz = new T.Vector3(); let vrMod = '', vrYon = 0, vrY = null, vrOnce = null, vrMetin = '';
+  function vrKur() {
+    document.querySelectorAll('[data-vr]').forEach(b => b.onclick = vrGir);
+    VR.destek().then(v => { if (!v) return; document.querySelectorAll('.vr').forEach(e => e.hidden = false);
+      Promise.all([500, 600].map(a => document.fonts.load(font(40, a)))).then(() => vrMetin = '', () => {}); });   // panolar ilk çizimde yedek yazı tipine düşmesin
+    $('aPece').checked = vr.peceAcik; $('aPece').onchange = e => { vr.peceAcik = e.target.checked; if (d.mod !== 'giris') kaydet(); };
+  }
+  async function vrGir() {
+    if (vr.oturum || vrOnce !== null || !navigator.xr || d.mod === 'giris' && $('basla').disabled) return;
+    const istek = vr.iste(); if (d.mod === 'giris') basla();        // oturum, dokunuş sürerken istenmeli; ses de bu dokunuşla açılır
+    let oturum; try { oturum = await istek; } catch (e) { console.error(e); return ipucu('VR başlatılamadı', 6); }
+    kapat(); tus.clear(); kol.x = kol.y = 0; hizliD = false; vrOnce = kalite;
+    await kaliteKoy(.7);                                             // gözlükte hafif düzey: son işlem yok, doğrudan göz arabelleğine çizilir
+    try { await vr.basla(oturum, vrCik); } catch (e) { console.error(e); oturum.end().catch(() => {}); vrCik(); return ipucu('VR başlatılamadı', 6); }
+    izYaw = arac.yon; vrY = null; vrMod = '';
+    ipucu(d.mod === 'yaya' ? 'Sol çubukla yürüyün, A ile zıplayın, B ile araca binin. Sağ çubuk döndürür.' : 'Sol çubuk ya da sağ tetikle sürün, A fren. B araçtan iner, X kamerayı, Y farları değiştirir. Sağ çubuk döndürür, ona basınca en yakın keşfe ışınlanırsınız.', 12);
+  }
+  function vrCik() { if (d.mod !== 'yaya') bak.yaw = 0; bak.pitch = d.mod === 'yaya' ? 0 : .2; topl = say = 0; vrMod = ''; boy(); if (vrOnce !== null) kaliteKoy(vrOnce); vrOnce = null; tuval.focus({ preventScroll: true }); }
+  function vrTuslar(g) {
+    const b = g.bas;
+    if (b.has('B')) inBin(); if (b.has('X')) kameraDegis(); if (b.has('Y')) farlar();
+    if (b.has('solCubuk') && d.mod === 'surus' && Math.abs(arac.hiz) < 1.5) { arac.yer(arac.p.x, arac.p.z); ipucu('Araç düzeltildi', 2); }
+    if (b.has('sagCubuk')) { const p = ben(), u = n => Math.hypot(n.x - p.x, n.z - p.z), n = NOKTALAR.filter(q => !d.bulunan.has(q.id)).sort((a, c) => u(a) - u(c))[0]; if (n) { isinlan(n); ipucu(`${n.ad} yakınına ışınlandınız`, 4); } else ipucu('Bu bölgedeki bütün noktalar keşfedildi', 4); }
+    if (g.don) { if (d.mod === 'yaya') vr.govde.rotation.y += g.don * DON; else vr.don += g.don * DON; }
+  }
+  // Bakışı gözlük verir, oyun gövdeyi taşır. Sürüşte göz, kafanın ilk ölçülen yeri düşülerek hedefe oturur (oturan da ayakta duran da aynı yerden bakar).
+  function kameraVR(dt) {
+    const p = arac.p, o = arac.o, k = o.k, g = vr.govde, h = kam.position, boy = vr.olc() || 1.6;   // h: kafanın gövdedeki yeri (bir önceki kare)
+    const yk = Math.max(.08, .3 * k); if (kam.near !== yk) { kam.near = yk; kam.updateProjectionMatrix(); }
+    let hiz, don = 0;
+    if (d.mod === 'yaya') {        // ayaklar yerde: gövdenin kökü zeminde, kafa yayanın tam üstünde
+      const c = Math.cos(g.rotation.y), s = Math.sin(g.rotation.y); g.position.set(yaya.p.x - h.x * c - h.z * s, yaya.p.y, yaya.p.z + h.x * s - h.z * c); hiz = yaya.v.length();
+    } else {
+      let yaw;
+      if (d.kamera === 0) {        // takip: aracın arkasında ve üstünde. Dönüş yumuşatılır; yükseklik süzülür ki taşlarda sarsılmasın. Sağ çubuk aracın çevresinde döndürür.
+        const once = izYaw; izYaw += sar(arac.yon - izYaw) * (1 - Math.exp(-dt * 2.5)); don = (izYaw - once) / dt; yaw = izYaw + vr.don;
+        const r = 6.5 * k + Math.abs(arac.hiz) * .08; goz.set(p.x + Math.sin(yaw) * r, 0, p.z + Math.cos(yaw) * r);
+        const y = Math.max(p.y + 2.3 * k, yuks(goz.x, goz.z) + k); vrY = vrY === null || Math.abs(y - vrY) > 5 * k ? y : vrY + (y - vrY) * (1 - Math.exp(-dt * 4)); goz.y = vrY;
+      } else {                     // direk ya da tekerlek: aracın üstünde oturur gibi; aracın yönü izlenir, eğimi değil
+        don = sar(arac.yon - vrYon) / dt; tmp.set(...(d.kamera === 2 ? [-1.95 * k, k, 1.5 * k] : o.goz)); goz.copy(arac.g.localToWorld(tmp)); yaw = arac.yon + vr.don; vrY = null;
+      }
+      vrYon = arac.yon; const c = Math.cos(yaw), s = Math.sin(yaw), ox = vr.orta.x, oz = vr.orta.y;
+      g.rotation.set(0, yaw, 0); g.position.set(goz.x - ox * c - oz * s, goz.y - boy, goz.z + ox * s - oz * c);
+      bak.yaw = sar(vr.yaw - arac.yon); hiz = Math.abs(arac.hiz);   // direğin başı bakılan yöne döner
+    }
+    g.updateMatrixWorld(true); vr.izle(dt); vr.peceAyar(dt, Math.min(1, Math.max(0, (hiz - 1.5) / 12) + Math.abs(don) * .3)); vrMod = d.mod;
+  }
+  // VR göstergesi: ekrandaki harita, pusula ve değerlerin kopyası, altında kumanda özeti
+  function vrTablo() {
+    const { x, gen: W, yuk: H } = vr.tablo, bulunan = NOKTALAR.filter(n => d.bulunan.has(n.id)).length, SOLUK = '#b9bcc2';
+    x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(17,18,20,.88)'; x.beginPath(); x.roundRect(0, 0, W, H, 28); x.fill();
+    x.save(); x.beginPath(); x.roundRect(24, 24, 300, 300, 20); x.clip(); x.translate(24, 24); mini(x, 300); x.restore();
+    x.save(); x.translate(350, 12); x.scale(1.5, 1.5); pusula(x, 650 / 1.5); x.restore();
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = YAZI; x.font = font(104); const hz = $('hiz').textContent, hw = x.measureText(hz).width; x.fillText(hz, 350, 212);
+    x.font = font(34, 500); x.fillText('km/sa', 362 + hw, 212); x.fillStyle = MAVI; x.fillText(d.mod === 'yaya' ? 'Yürüyüş' : KAMERA[d.kamera], 690, 212);
+    x.font = font(32, 500); [['Güneş', $('saat').textContent], ['Yükselti', $('yukselti').textContent], ['Eğim', $('egim').textContent], ['Keşif', `${bulunan}/${NOKTALAR.length}`]].forEach(([a, b], i) => {
+      const X = 350 + (i % 2) * 330, Y = 266 + (i >> 1) * 48; x.fillStyle = SOLUK; x.fillText(a, X, Y); x.fillStyle = YAZI; x.fillText(b, X + 130, Y); });
+    x.font = font(27, 500); x.fillStyle = SOLUK;
+    (d.mod === 'yaya' ? ['Sol çubuk yürü · Kavrama koş · A zıpla · B araca bin', 'Sağ çubuk dön · Sağ çubuğa bas: en yakın keşfe ışınlan', bolge(dunya.id).ad]
+      : ['Sol çubuk ya da sağ tetik sür · Sol tetik geri · Kavrama hızlı · A fren', 'B araçtan in · X kamera · Y far · Sağ çubuk dön, bas: keşfe ışınlan', `${bolge(dunya.id).ad} · Sol çubuğa bas: durmuş aracı düzelt`]).forEach((l, i) => x.fillText(l, 24, 386 + i * 42));
+    vr.tablo.doku.needsUpdate = true;
+  }
+  // Yazı panosu: bölge yükleniyor > ipucu > keşif kartı (ipucu kısa sürer, kart sonra yine görünür). Ekrandakinin aynısı; değişince yeniden çizilir.
+  const satirlar = (x, t, en) => { const s = []; let l = ''; for (const k of t.split(' ')) { const a = l ? l + ' ' + k : k; if (l && x.measureText(a).width > en) { s.push(l); l = k; } else l = a; } if (l) s.push(l); return s; };
+  function vrYazi() {
+    const ip = $('ipucu').textContent, m = !$('gecis').hidden ? ['', $('gecisYazi').textContent, ''] : ip ? ['', '', ip] : !$('kart').hidden ? [$('kartUst').textContent, $('kart').querySelector('h2').textContent, $('kartBilgi').textContent] : null;
+    const s = JSON.stringify(m); if (s === vrMetin) return; vrMetin = s; vr.yazi.m.visible = !!m; if (!m) return;
+    // zemin yazının boyunca: panonun kalanı saydam kalır
+    const { x, gen: W, yuk: H } = vr.yazi, ust = 34 + (m[0] ? 46 : 0) + (m[1] ? 78 : 0), sy = m[1] ? 46 : 54; x.font = font(m[1] ? 34 : 40, 500);
+    const sat = satirlar(x, m[2], W - 80).slice(0, Math.floor((H - ust - 24) / sy)); let y = 34;
+    x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(17,18,20,.9)'; x.beginPath(); x.roundRect(0, 0, W, Math.min(H, ust + sat.length * sy + 24), 28); x.fill(); x.textAlign = 'left'; x.textBaseline = 'top';
+    if (m[0]) { x.font = font(32); x.fillStyle = MAVI; x.fillText(m[0], 40, y); y += 46; }
+    if (m[1]) { x.font = font(56); x.fillStyle = YAZI; x.fillText(m[1], 40, y); y += 78; }
+    x.font = font(m[1] ? 34 : 40, 500); x.fillStyle = YAZI; for (const l of sat) { x.fillText(l, 40, y); y += sy; }
+    vr.yazi.doku.needsUpdate = true;
+  }
 
   // döngü
   let kare = 0, topl = 0, say = 0, otomatik = true, kenarU = -99;
@@ -237,9 +319,14 @@ async function kur() {
   }
   function adim(dt) {
     d.t += dt; d.saat = (d.saat + dt * d.akis) % 24;     // akis: saniyede Ay saati
-    const e = (a, b) => (tus.has(a) || tus.has(b) ? 1 : 0), ileri = sik(e('KeyW', 'ArrowUp') - e('KeyS', 'ArrowDown') - (Math.abs(kol.y) > .15 ? kol.y : 0), -1, 1), yan = sik(e('KeyD', 'ArrowRight') - e('KeyA', 'ArrowLeft') + (Math.abs(kol.x) > .15 ? kol.x : 0), -1, 1), kos = tus.has('ShiftLeft') || tus.has('ShiftRight') || hizliD, bos = tus.has('Space');
+    const vg = vr.oturum ? vr.girdi() : null; if (vg) vrTuslar(vg);
+    const e = (a, b) => (tus.has(a) || tus.has(b) ? 1 : 0), ileri = sik(e('KeyW', 'ArrowUp') - e('KeyS', 'ArrowDown') - (Math.abs(kol.y) > .15 ? kol.y : 0) + (vg ? vg.ileri : 0), -1, 1), yan = sik(e('KeyD', 'ArrowRight') - e('KeyA', 'ArrowLeft') + (Math.abs(kol.x) > .15 ? kol.x : 0) + (vg ? vg.yan : 0), -1, 1), kos = tus.has('ShiftLeft') || tus.has('ShiftRight') || hizliD || !!vg?.kos, bos = tus.has('Space') || !!vg?.fren;
     const sf = d.mod === 'surus'; const n = Math.max(1, Math.ceil(dt / .02)); for (let i = 0; i < n; i++) arac.guncelle(dt / n, sf ? ileri : 0, sf ? yan : 0, kos, !sf || bos, kayalar);
-    if (d.mod === 'yaya') { if (bos) zipla(); yuru(dt, ileri, yan, kos); }
+    if (d.mod === 'yaya') {
+      // VR'da odada atılan adımlar da yürür: yaya kafanın altındadır, çubuk bakılan yöne yürütür
+      if (vr.oturum && vrMod === 'yaya') { const q = vr.kafaBul(); yaya.p.x = q.x; yaya.p.z = q.z; bak.yaw = vr.yaw; }
+      if (bos) zipla(); yuru(dt, ileri, yan, kos);
+    }
     izler.guncelle(arac, gok.gunduz);
     if (!arac.havada && Math.abs(arac.hiz) > .8) { const f = arac.ileri(tmp), h = Math.abs(arac.hiz), c = Math.cos(arac.yon), s = Math.sin(arac.yon); for (const t of arac.tek) for (let q = dt * Math.min(h, 11) * 3.2; q > 0; q--) if (Math.random() < q) toz.cikar(arac.p.x + t.x * c + t.z * s, arac.p.z - t.x * s + t.z * c, f.x * arac.hiz, f.z * arac.hiz, Math.min(1, h / 9)); }
     if (!d.farEl) { const g = gok.gunduz < .22; if (g !== arac.far) { arac.farAyar(g); $('bFar').setAttribute('aria-pressed', g); } }
@@ -249,16 +336,16 @@ async function kur() {
     ses.guncelle(d.t, arac.hiz, sf ? ileri : 0, !arac.havada, !sf); if (arac.surucu) arac.surucu.visible = sf || d.mod === 'giris';
   }
   function ciz(dt) {
-    kamera(dt); kam.updateMatrixWorld(); const p = kam.position; kayalar.guncelle(p.x, p.z); gok.guncelle(d.saat, d.mod === 'yaya' ? yaya.p : arac.p); toz.guncelle(dt, d.t, gok, cizer.domElement.height); arazi.guncelle(kam, yuks(p.x, p.z)); dunyaYaz(); son.ciz(dt);
+    kamera(dt); kam.updateMatrixWorld(); const p = vr.oturum ? vr.kafaBul() : kam.position; kayalar.guncelle(p.x, p.z); gok.guncelle(d.saat, d.mod === 'yaya' ? yaya.p : arac.p); toz.guncelle(dt, d.t, gok, vr.oturum ? vr.gozBoyu() : cizer.domElement.height); arazi.guncelle(kam, yuks(p.x, p.z), p, vr.oturum ? 1.3 : 1); dunyaYaz(); son.ciz(dt);
     if (d.mod !== 'giris' && kare++ % 4 === 0) {
-      const q = ben(), [la, lo] = enlemBoylam(q.x, q.z); $('hiz').textContent = Math.round((d.mod === 'yaya' ? yaya.v.length() : Math.abs(arac.hiz)) * 3.6); $('saat').textContent = gunesM(); $('modul').textContent = uzMetin(Math.hypot(q.x - NOKTALAR[0].x, q.z - NOKTALAR[0].z)); $('yukselti').textContent = Math.round(q.y + dunya.taban).toLocaleString('tr-TR').replace('-', '−') + ' m'; $('egim').textContent = Math.round(d.mod === 'yaya' ? Math.atan(Math.hypot(yuks(q.x + .5, q.z) - yuks(q.x - .5, q.z), yuks(q.x, q.z + .5) - yuks(q.x, q.z - .5))) / RAD : arac.egim) + '°'; $('konum').textContent = `${Math.abs(la).toFixed(4).replace('.', ',')}°${la < 0 ? 'G' : 'K'} ${lo.toFixed(4).replace('.', ',')}°D`; pusula(); mini();
+      const q = ben(), [la, lo] = enlemBoylam(q.x, q.z); $('hiz').textContent = Math.round((d.mod === 'yaya' ? yaya.v.length() : Math.abs(arac.hiz)) * 3.6); $('saat').textContent = gunesM(); $('modul').textContent = uzMetin(Math.hypot(q.x - NOKTALAR[0].x, q.z - NOKTALAR[0].z)); $('yukselti').textContent = Math.round(q.y + dunya.taban).toLocaleString('tr-TR').replace('-', '−') + ' m'; $('egim').textContent = Math.round(d.mod === 'yaya' ? Math.atan(Math.hypot(yuks(q.x + .5, q.z) - yuks(q.x - .5, q.z), yuks(q.x, q.z + .5) - yuks(q.x, q.z - .5))) / RAD : arac.egim) + '°'; $('konum').textContent = `${Math.abs(la).toFixed(4).replace('.', ',')}°${la < 0 ? 'G' : 'K'} ${lo.toFixed(4).replace('.', ',')}°D`; pusula(); mini(); if (vr.oturum) { if (kare % 8 === 1) vrTablo(); vrYazi(); }   // VR panosu yarı sıklıkta: her çizim bir doku yüklemesi
     }
   }
   let once = performance.now(), dur = false, bekle = false, cikti = false;
   const dongu = z => {
-    requestAnimationFrame(dongu); const ham = (z - once) / 1000; once = z; if (dur) return; const dt = sik(ham, .001, .1); if (!panelAcik()) adim(dt); ciz(dt);
-    // 90 karede ya da (çok yavaşsa) 3 saniyede bir karar: yavaşsa düşür, akıcıysa bir kez yükselt
-    if (otomatik && !bekle) { topl += Math.min(ham, 1); if (++say === 90 || topl > 3 && say > 5) { const o = topl / say; topl = say = 0;
+    const ham = (z - once) / 1000; once = z; if (dur) return; const dt = sik(ham, .001, .1); if (!panelAcik() && vr.gorunur) adim(dt); ciz(dt);
+    // 90 karede ya da (çok yavaşsa) 3 saniyede bir karar: yavaşsa düşür, akıcıysa bir kez yükselt. VR'a geçerken ve VR'dayken kalite sabit.
+    if (otomatik && !bekle && vrOnce === null) { topl += Math.min(ham, 1); if (++say === 90 || topl > 3 && say > 5) { const o = topl / say; topl = say = 0;
       const k = o > 1 / 40 ? (kalite === 2 ? 1 : .7) : o < 1 / 52 && kalite === 1 && !dokunmatik && !cikti ? 2 : kalite;
       if (k !== kalite) { cikti = true; bekle = true; kaliteKoy(k).finally(() => { bekle = false; }); } } }
   };
@@ -269,9 +356,11 @@ async function kur() {
   // Tek kare ölçümü (readPixels ekran kartını bekletir): çok yavaş makine baştan hafif düzeyde açılsın
   const bitir = () => { const g = cizer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); };
   ciz(.016); bitir(); const t0 = performance.now(); ciz(.016); bitir(); if (performance.now() - t0 > 120 && duzey > 0) { cikti = true; await kaliteKoy(.7); ciz(.016); }
-  basHazir(); once = performance.now(); requestAnimationFrame(dongu);
-  $('basla').onclick = () => { kapat(); $('giris').hidden = true; $('arayuz').hidden = false; d.mod = 'surus'; izYaw = arac.yon; ses.baslat(); tuval.focus({ preventScroll: true }); ipucu(dokunmatik ? 'Soldaki kolla sürün, ekranı sürükleyerek bakın' : 'W A S D ile sürün, Shift ile hızlanın, fareyle bakın', 8); duyur('basladi'); };
+  basHazir(); once = performance.now(); cizer.setAnimationLoop(dongu);   // VR'da kareleri gözlük verir, window.requestAnimationFrame değil
+  function basla() { kapat(); $('giris').hidden = true; $('arayuz').hidden = false; d.mod = 'surus'; izYaw = arac.yon; ses.baslat(); tuval.focus({ preventScroll: true }); ipucu(dokunmatik ? 'Soldaki kolla sürün, ekranı sürükleyerek bakın' : 'W A S D ile sürün, Shift ile hızlanın, fareyle bakın', 8); duyur('basladi'); }
+  $('basla').onclick = basla;
+  vrKur();
   // Oyun aşaması ve denemeler için dış kapı
-  window.ay = { d, arac, yaya, yuks, kam, bak, cizer, arazi, gok, kayalar, toz, son, aracSec, olaylar, get NOKTALAR() { return NOKTALAR; }, dunya, bolgeGit, yerler, isinlan, inBin, adim, ciz, durdur: v => dur = v };
+  window.ay = { d, arac, yaya, yuks, kam, bak, cizer, vr, arazi, gok, kayalar, toz, son, aracSec, olaylar, get NOKTALAR() { return NOKTALAR; }, dunya, bolgeGit, yerler, isinlan, inBin, adim, ciz, durdur: v => dur = v };
 }
 kur().catch(e => { console.error(e); hata('Yüklenemedi: ' + e.message); });

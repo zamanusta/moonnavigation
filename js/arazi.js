@@ -42,7 +42,8 @@ const floatDoku = m => { const t = new T.DataTexture(m.d, m.n, m.n, T.RedFormat,
 // ---- Ekran kartında üretilen dokular ----
 const gk = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), TEPE = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const gecis = (uniforms, fragmentShader, defines = {}) => { const s = new T.Scene(), q = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms, defines, vertexShader: TEPE, fragmentShader: 'precision highp float;precision highp int;varying vec2 u;' + fragmentShader, depthTest: false, depthWrite: false })); q.frustumCulled = false; s.add(q); return s; };
-function ciz(cizer, sahne, hedef, kat = 0) { const e = cizer.getRenderTarget(); cizer.setRenderTarget(hedef, kat); cizer.render(sahne, gk); cizer.setRenderTarget(e); }
+// VR'da render() kamerayı gözlüğünkiyle değiştirir: ekran dışı geçişlerde XR bir anlığına kapatılır
+function ciz(cizer, sahne, hedef, kat = 0) { const e = cizer.getRenderTarget(), xr = cizer.xr.enabled; cizer.xr.enabled = false; cizer.setRenderTarget(hedef, kat); cizer.render(sahne, gk); cizer.setRenderTarget(e); cizer.xr.enabled = xr; }
 // Gölgelendiricileri sayfayı kilitlemeden derler (KHR_parallel_shader_compile). hedef: çizimin yapılacağı yer, null ise ekran; program buna göre değişir.
 export async function derle(cizer, sahne, kam, hedef = null, isikli = null) {
   const e = cizer.getRenderTarget(); cizer.setRenderTarget(hedef); const m = cizer.compile(sahne, kam, isikli); cizer.setRenderTarget(e);
@@ -272,9 +273,11 @@ export class Arazi {
     const oto = c.autoClear; c.autoClear = false; ciz(c, this.gs, h); c.autoClear = oto;
     if (!hemen && ++this.bant < B) return; this.bant = -1; [this.hedef, this.arka] = [h, this.hedef]; ortak.uGolge.value = h.texture;
   }
-  guncelle(kam, zemin) {
-    const yuk = Math.max(0, kam.position.y - zemin), kx = kam.position.x, kz = kam.position.z; this.u.uKam.value.set(kx, yuk, kz);
-    this.frustum.setFromProjectionMatrix(this.mat.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse));
+  // p: kameranın dünyadaki yeri (VR'da kam gövdeye bağlıdır, kendi yeri yereldir). genis: görüş konisini genişletir; VR'da koni bir önceki karenindir, kafa arada döner.
+  guncelle(kam, zemin, p = kam.position, genis = 1) {
+    const yuk = Math.max(0, p.y - zemin), kx = p.x, kz = p.z; this.u.uKam.value.set(kx, yuk, kz);
+    this.mat.copy(kam.projectionMatrix); if (genis !== 1) { const e = this.mat.elements; e[0] /= genis; e[5] /= genis; }
+    this.frustum.setFromProjectionMatrix(this.mat.multiply(kam.matrixWorldInverse));
     const a = this.kare.array; let n = 0;
     const gez = (x, z, s) => {
       if (x > dunya.ox + UZAK / 2 || x + s < dunya.ox - UZAK / 2 || z > dunya.oz + UZAK / 2 || z + s < dunya.oz - UZAK / 2) return;

@@ -15,6 +15,7 @@ button[aria-pressed=true]{background:var(--vurgu);border-color:var(--vurgu);colo
 #basla{position:relative;overflow:hidden;min-width:240px;min-height:54px;font-size:18px;font-weight:600;background:#303236;border:0}
 #basla::before{content:"";position:absolute;inset:0;background:var(--vurgu);transform-origin:0 0;transform:scaleX(var(--oran,0));opacity:.35}
 #basla:enabled{background:var(--vurgu);color:#17140a}#basla:enabled::before{display:none}#basla span{position:relative}
+#bVR{min-height:56px;font-size:18px;font-weight:600;border-color:var(--vurgu)}#bVR:disabled{opacity:.5;cursor:default}
 
 #arayuz{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #arayuz>*{position:absolute}#arayuz button,#kart{pointer-events:auto}

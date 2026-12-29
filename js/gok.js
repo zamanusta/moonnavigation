@@ -81,8 +81,9 @@ export class Gok {
     m.frustumCulled = false; this.oS = new T.Scene(); this.oS.add(m); this.sonO = new T.Vector3();
   }
   ortamKur() {
-    const c = this.cizer, g = ortak.uGunes.value; if (this.sonO.lengthSq() && this.sonO.angleTo(g) < .02) return; const eski = c.getRenderTarget(); this.sonO.copy(g); this.pm ??= new T.PMREMGenerator(c); c.setRenderTarget(this.kure); c.render(this.oS, this.kk); c.setRenderTarget(eski);
-    this.ortam = this.pm.fromEquirectangular(this.kure.texture, this.ortam || null); this.sahne.environment = this.ortam.texture;
+    const c = this.cizer, g = ortak.uGunes.value; if (this.sonO.lengthSq() && this.sonO.angleTo(g) < .02) return; const eski = c.getRenderTarget(), xr = c.xr.enabled; c.xr.enabled = false;   // VR'da render() kamerayı gözlüğünkiyle değiştirmesin
+    this.sonO.copy(g); this.pm ??= new T.PMREMGenerator(c); c.setRenderTarget(this.kure); c.render(this.oS, this.kk); c.setRenderTarget(eski);
+    this.ortam = this.pm.fromEquirectangular(this.kure.texture, this.ortam || null); this.sahne.environment = this.ortam.texture; c.xr.enabled = xr;
   }
   guncelle(saat, odak) {
     const gs = gunesYonu(saat, this.gunesY), dy = dunyaYonu(this.dunyaY), y = gs.y, gun = yumusak(-.004, .006, y), gece = 1 - gun, evre = (1 - gs.dot(dy)) / 2;   // evre: Dünya'nın aydınlık payı

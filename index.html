@@ -45,7 +45,7 @@
   <button id="mini" aria-label="Haritayı aç"><canvas id="miniT"></canvas></button>
   <button id="bMenu" aria-label="Menü" aria-expanded="false" aria-controls="dugmeler"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <nav id="dugmeler">
-    <button id="bArac">Araçlar</button><button id="bKamera">Kamera</button><button id="bIn">Araçtan in</button><button id="bFar">Farlar</button><button id="bHarita">Harita</button><button id="bAyar">Ayarlar</button>
+    <button id="bArac">Araçlar</button><button id="bKamera">Kamera</button><button id="bIn">Araçtan in</button><button id="bFar">Farlar</button><button id="bHarita">Harita</button><button id="bAyar">Ayarlar</button><button class="vr" data-vr hidden>VR</button>
   </nav>
   <div id="kol"><i></i></div>
   <button id="bHizli">Hızlı</button>
@@ -73,8 +73,11 @@
   <label for="aAkis">Zamanın akışı</label><select id="aAkis"><option value="0">Durdur</option><option value="0.0000094072" selected>Gerçek hız (bir Ay günü 29,5 Dünya günü)</option><option value="0.0066667">Bir Ay günü 1 saat</option><option value="0.04">Bir Ay günü 10 dakika</option></select>
   <label for="aKalite">Görüntü kalitesi</label><select id="aKalite"><option value="0.7">Düşük</option><option value="1">Orta</option><option value="2">Yüksek</option></select>
   <label class="sat" for="aSes"><input id="aSes" type="checkbox" checked> Giysi, motor ve telsiz sesi</label>
+  <label class="sat vr" for="aPece" hidden><input id="aPece" type="checkbox" checked> VR’da hızlanınca görüşü kenarlardan karart</label>
   <h3>Klavye</h3>
   <dl class="tus"><dt>W A S D veya oklar</dt><dd>Sür, yürü</dd><dt>Shift</dt><dd>Hızlan</dd><dt>Boşluk</dt><dd>Fren, yürürken zıpla</dd><dt>Fare sürükle, tekerlek</dt><dd>Bak, yakınlaş</dd><dt>C</dt><dd>Kamera değiştir</dd><dt>E</dt><dd>Araçtan in, araca bin</dd><dt>L, M, R</dt><dd>Farlar, harita, aracı düzelt</dd></dl>
+  <h3 class="vr" hidden>VR kumandaları</h3>
+  <dl class="tus vr" hidden><dt>Sol çubuk, sağ tetik</dt><dd>Sür, yürü; sol tetik geri</dd><dt>Kavrama</dt><dd>Hızlan</dd><dt>A</dt><dd>Fren, yürürken zıpla</dd><dt>B</dt><dd>Araçtan in, araca bin</dd><dt>X, Y</dt><dd>Kamera, farlar</dd><dt>Sağ çubuk</dt><dd>30° dön; basınca keşfedilmemiş en yakın noktaya ışınlan</dd><dt>Sol çubuğa bas</dt><dd>Durmuş aracı düzelt</dd></dl>
   <p class="kaynak sec"><button data-kunye>Künye ve veri kaynakları</button></p>
 </section>
 
@@ -103,17 +106,12 @@
   <h3>Bilgiler</h3>
   <p>Araç ölçüleri, tarihler ve durak bilgileri NASA’nın yayımladığı Apollo 17 belgelerine dayanır. Bu sayfa bu kurumlara bağlı değildir.</p>
   <h3>Gerçek olmayanlar</h3>
-  <p>Birkaç metreden küçük kraterler, taşlar, duraklardaki büyük kayaların biçimi, yıldızların yerleri, Dünya’nın bulutları ve sesler bilgisayar üretimidir. Araç modelleri sadeleştirilmiştir. Arabanın hızı oyun için artırıldı, gerçeği saatte 13 kilometre dolayındaydı; farı da yoktu. Gece, gözle görülecek kadar aydınlatıldı.</p>
+  <p>Birkaç metreden küçük kraterler, taşlar, duraklardaki büyük kayaların biçimi, yıldızların yerleri, Dünya’nın bulutları ve sesler bilgisayar üretimidir. Araç modelleri sadeleştirilmiştir. Arabanın hızı oyun için artırıldı, gerçek araç saatte 13 kilometre için tasarlanmıştı, farı da yoktu. Gece, gözle görülecek kadar aydınlatıldı.</p>
   <h3>Yazılım</h3>
   <p><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT lisansı). Yazı tipi Saira Semi Condensed, Omnibus-Type (SIL Open Font License).</p>
-  <h3>Teşekkür</h3>
-  <p><a href="https://github.com/melihkarakelle" target="_blank" rel="noopener">Melih Karakelle</a>, Mars gezintisi’nin görüntüsünü baştan sona yenilemişti. O çalışmanın bir kısmı burada da kullanılıyor:</p>
-  <ul>
-    <li><b>Yüzey ve taşlar.</b> Zemin dokusunu üreten ve taşları şekillendirip yerleştiren düzen.</li>
-    <li><b>Işık ve görüntü.</b> Temas gölgesi, parıltı ve renk işleme; görüntü kalitesi düzeyleri.</li>
-    <li><b>Malzemeler.</b> Metal, altın folyo ve tozlu yüzeyler.</li>
-  </ul>
-  <p>Eline sağlık Melih.</p>
+  <p>Yüzey ve taşları çizen kodun temeli Mars gezintisi’nden uyarlandı; o kodda <a href="https://github.com/melihkarakelle" target="_blank" rel="noopener">Melih Karakelle</a>’nin de emeği var.</p>
+  <h3>VR</h3>
+  <p>Meta Quest desteğini <a href="https://github.com/mirzaaghazadeh" target="_blank" rel="noopener">Navid Mirzaaghazadeh</a>, <a href="https://mars.acikbilim.com" target="_blank" rel="noopener">Mars gezintisi</a> için geliştirdi: gözlükte görüntü, kumandalar, gösterge panoları ve baş dönmesini azaltan düzen. Ay gezintisi de aynı çalışmayı kullanıyor. Eline sağlık Navid.</p>
   <h3>Gizlilik</h3>
   <p>Kaldığınız yer ve keşifleriniz yalnızca kendi tarayıcınızda saklanır. Sayfa Cloudflare üzerinden sunulur, yazı tipi Google Fonts’tan yüklenir; açılırken IP adresiniz bu hizmetlere ulaşır.</p>
 </section>
@@ -124,7 +122,7 @@
   <div><h1>Ay gezintisi</h1>
   <p>Aralık 1972, Taurus-Littrow Vadisi: insanların Ay’da yürüdüğü son yer. Apollo 17’nin ay arabasına binin, mürettebatın gittiği duraklara sürün. 10 × 10 kilometrelik arazi, yörüngeden ölçülmüş gerçek Ay yüzeyi.</p>
   <div id="secim" role="group" aria-label="Araç seçin"></div><p id="secimBilgi"></p>
-  <div class="alt"><button id="basla" disabled><span id="yukle">Arazi yükleniyor</span></button><button data-kunye>Künye ve veri kaynakları</button></div></div>
+  <div class="alt"><button id="basla" disabled><span id="yukle">Arazi yükleniyor</span></button><button id="bVR" class="vr" data-vr hidden disabled>VR’da oyna</button><button data-kunye>Künye ve veri kaynakları</button></div></div>
 </main>
 <noscript><p style="position:fixed;top:0;padding:20px">Ay gezintisi için tarayıcınızda JavaScript açık olmalı.</p></noscript>
 <script type="module" src="js/oyun.js"></script>

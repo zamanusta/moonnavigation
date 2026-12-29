@@ -84,7 +84,9 @@ export class Son {
   }
   gec(m, hedef) { this.dort.material = m; this.cizer.setRenderTarget(hedef); this.cizer.render(this.s, this.o); }
   ciz() {
-    const { cizer: c, sahne, kam, U } = this; if (!this.k) { c.setRenderTarget(null); c.render(sahne, kam); return; }
+    const { cizer: c, sahne, kam, U } = this;
+    // VR'da son işlem yok; hedef gözlüğün arabelleğidir, three.js onu her karenin başında bağlar (null ekrana çizerdi)
+    if (!this.k || c.xr.isPresenting) { if (!c.xr.isPresenting) c.setRenderTarget(null); c.render(sahne, kam); return; }
     c.getDrawingBufferSize(this.boyut); if (!this.hdr || this.boyut.x !== this.w || this.boyut.y !== this.h) this.boy(this.boyut.x, this.boyut.y, 1);
     const { hdr, zin, w, h } = this, oto = c.info.autoReset, sil = c.autoClear; c.info.autoReset = false; c.info.reset();
     c.setRenderTarget(hdr); c.render(sahne, kam); c.autoClear = false;
