@@ -135,7 +135,7 @@ async function kur() {
     if (d.kamera === 0) {
       if (d.t - bak.son > 3 && Math.abs(arac.hiz) > 1 && !sur.size) { bak.yaw = Math.atan2(Math.sin(bak.yaw), Math.cos(bak.yaw)) * Math.exp(-dt * 1.2); bak.pitch += (.2 - bak.pitch) * (1 - Math.exp(-dt)); }
       izYaw += Math.atan2(Math.sin(arac.yon - izYaw), Math.cos(arac.yon - izYaw)) * (1 - Math.exp(-dt * 3.5)); const a = izYaw + bak.yaw, r = bak.uz * k + Math.abs(arac.hiz) * .12, b = sik(bak.pitch, -.12, 1.35);
-      kp.set(p.x + Math.sin(a) * Math.cos(b) * r, p.y + 1.3 * k + Math.sin(b) * r, p.z + Math.cos(a) * Math.cos(b) * r); kp.y = Math.max(kp.y, yuks(kp.x, kp.z) + .7 * k); kam.position.copy(kp); hd.set(p.x, p.y + 1.5 * k, p.z); kam.lookAt(hd);
+      kp.set(p.x + Math.sin(a) * Math.cos(b) * r, p.y + 1.3 * k + Math.sin(b) * r, p.z + Math.cos(a) * Math.cos(b) * r); kp.y = Math.max(kp.y, yuks(kp.x, kp.z) + .7 * k); kam.position.copy(kp); hd.set(p.x, p.y + 1.5 * k, p.z); kam.lookAt(hd); if (bak.pitch < -.12) kam.rotateX(-.12 - bak.pitch);   // kamera yere inince bakış göğe kalkar
     } else {
       const tek = d.kamera === 2; tmp.set(...(tek ? [-1.95 * k, k, 1.5 * k] : o.goz)); kam.position.copy(arac.g.localToWorld(tmp)); kam.position.y = Math.max(kam.position.y, yuks(kam.position.x, kam.position.z) + .4 * k);
       eul.set(-bak.pitch * (tek ? 1 : 1) - (tek ? .12 : .02), bak.yaw - (tek ? .1 : 0), 0); kam.quaternion.copy(arac.g.quaternion).multiply(new T.Quaternion().setFromEuler(eul));
@@ -213,7 +213,7 @@ async function kur() {
   function pusula() {
     const [x, w] = tuvalBoy($('serit')), p = ben(), y = d.mod === 'yaya' ? -bak.yaw : -(arac.yon + (d.kamera ? bak.yaw : izYaw - arac.yon + bak.yaw)), fark = a => Math.atan2(Math.sin(a - y), Math.cos(a - y)), A = 1.15, X = f => w / 2 + f / A * w / 2; x.textAlign = 'center'; x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 5;
     for (let i = 0; i < 24; i++) { const f = fark(i * Math.PI / 12); if (Math.abs(f) > A) continue; const b = i % 3 === 0; x.fillStyle = YAZI; if (b) { x.font = font(i % 6 ? 15 : 19); x.fillText(['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'][i / 3], X(f), 19); } else x.fillRect(X(f) - 1, 8, 2, 9); }
-    x.font = font(14); let son = [];
+    x.font = font(14); let son = []; { const f = fark(Math.atan2(gok.dunyaY.x, -gok.dunyaY.z)); if (Math.abs(f) < A) { const q = X(f); x.fillStyle = '#8fc1ee'; x.beginPath(); x.arc(q, 32, 4.5, 0, 7); x.fill(); x.fillText('Dünya', q, 53); son.push(q); } }
     for (const n of [...(d.hedef ? [d.hedef] : []), ...NOKTALAR.map(n => ({ ...n, u: Math.hypot(n.x - p.x, n.z - p.z) })).sort((a, b) => a.u - b.u)]) { const f = fark(Math.atan2(n.x - p.x, -(n.z - p.z))); if (Math.abs(f) > A) continue; const q = X(f), m = uzMetin(Math.hypot(n.x - p.x, n.z - p.z)); nokta(x, q, 32, 4.5, d.bulunan.has(n.id), n.id === 'hedef'); if (son.every(s => Math.abs(s - q) > 58)) { x.fillStyle = n.id === 'hedef' ? '#fff' : MAVI; x.fillText(m, q, 53); son.push(q); } }
     x.shadowBlur = 0;
   }
@@ -222,6 +222,14 @@ async function kur() {
 
   // döngü
   let kare = 0, topl = 0, say = 0, otomatik = true, kenarU = -99;
+  // Gökteki Dünya'nın yanında hafif bir yazı; tepenin ardında ya da görüş dışındayken görünmez
+  const dv = new T.Vector3(), dunyaE = $('dunyaYazi');
+  function dunyaYaz() {
+    let g = d.mod === 'giris' ? 0 : 1; const y = gok.dunyaY, k = kam.position;
+    if (g > .05) { for (let u = 40; u < 30000 && y.y < .6; u *= 1.25) if (yuks(k.x + y.x * u, k.z + y.z * u) > k.y + y.y * u) { g = 0; break; } }
+    if (g > .05) { dv.copy(k).addScaledVector(y, 1000).project(kam); if (dv.z > 1 || Math.abs(dv.x) > .97 || Math.abs(dv.y) > .95) g = 0; }
+    dunyaE.style.opacity = g > .05 ? g * .75 : 0; if (g > .05) dunyaE.style.transform = `translate(${((dv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - dv.y) / 2 * innerHeight).toFixed(1)}px)`;
+  }
   function adim(dt) {
     d.t += dt; d.saat = (d.saat + dt * d.akis) % 24;     // akis: saniyede Ay saati
     const e = (a, b) => (tus.has(a) || tus.has(b) ? 1 : 0), ileri = sik(e('KeyW', 'ArrowUp') - e('KeyS', 'ArrowDown') - (Math.abs(kol.y) > .15 ? kol.y : 0), -1, 1), yan = sik(e('KeyD', 'ArrowRight') - e('KeyA', 'ArrowLeft') + (Math.abs(kol.x) > .15 ? kol.x : 0), -1, 1), kos = tus.has('ShiftLeft') || tus.has('ShiftRight') || hizliD, bos = tus.has('Space');
@@ -236,7 +244,7 @@ async function kur() {
     ses.guncelle(d.t, arac.hiz, sf ? ileri : 0, !arac.havada, !sf); if (arac.surucu) arac.surucu.visible = sf || d.mod === 'giris';
   }
   function ciz(dt) {
-    kamera(dt); kam.updateMatrixWorld(); const p = kam.position; kayalar.guncelle(p.x, p.z); gok.guncelle(d.saat, d.mod === 'yaya' ? yaya.p : arac.p); toz.guncelle(dt, d.t, gok, cizer.domElement.height); arazi.guncelle(kam, yuks(p.x, p.z)); son.ciz(dt);
+    kamera(dt); kam.updateMatrixWorld(); const p = kam.position; kayalar.guncelle(p.x, p.z); gok.guncelle(d.saat, d.mod === 'yaya' ? yaya.p : arac.p); toz.guncelle(dt, d.t, gok, cizer.domElement.height); arazi.guncelle(kam, yuks(p.x, p.z)); dunyaYaz(); son.ciz(dt);
     if (d.mod !== 'giris' && kare++ % 4 === 0) {
       const q = ben(), [la, lo] = enlemBoylam(q.x, q.z); $('hiz').textContent = Math.round((d.mod === 'yaya' ? yaya.v.length() : Math.abs(arac.hiz)) * 3.6); $('saat').textContent = gunesM(); $('modul').textContent = uzMetin(Math.hypot(q.x - NOKTALAR[0].x, q.z - NOKTALAR[0].z)); $('yukselti').textContent = Math.round(q.y + dunya.taban).toLocaleString('tr-TR').replace('-', '−') + ' m'; $('egim').textContent = Math.round(d.mod === 'yaya' ? Math.atan(Math.hypot(yuks(q.x + .5, q.z) - yuks(q.x - .5, q.z), yuks(q.x, q.z + .5) - yuks(q.x, q.z - .5))) / RAD : arac.egim) + '°'; $('konum').textContent = `${Math.abs(la).toFixed(4).replace('.', ',')}°${la < 0 ? 'G' : 'K'} ${lo.toFixed(4).replace('.', ',')}°D`; pusula(); mini();
     }

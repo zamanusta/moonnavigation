@@ -58,3 +58,4 @@ a{color:var(--vurgu)}#kunye{z-index:4}#kunye ul{padding-left:18px}#kunye li{marg
 
 .sec{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
 .rota{margin-top:8px;font-size:15px;color:var(--soluk)}.rota i{font-style:normal;white-space:nowrap;margin-right:10px}.rota i::before{content:"";display:inline-block;width:16px;border-top:3px dashed var(--r);vertical-align:middle;margin-right:5px}
+#dunyaYazi{position:fixed;left:26px;top:-10px;opacity:0;pointer-events:none;font-size:14px;line-height:20px;color:#cfe0f5;text-shadow:0 0 6px #000;transition:opacity .4s}
