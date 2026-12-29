@@ -94,7 +94,7 @@ async function kur() {
   const birak = e => { sur.delete(e.pointerId); kistir = 0; }; tuval.addEventListener('pointerup', birak); tuval.addEventListener('pointercancel', birak);
   tuval.addEventListener('wheel', e => { e.preventDefault(); bak.uz = sik(bak.uz * Math.exp(e.deltaY * .001), 4.5, 45); }, { passive: false });
   const kEl = $('kol'), kTop = kEl.firstElementChild; kEl.style.pointerEvents = 'auto'; kEl.style.touchAction = 'none';
-  const kolHar = e => { const r = kEl.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); kol.x = x / l; kol.y = y / l; kTop.style.transform = `translate(${kol.x * 40}px,${kol.y * 40}px)`; };
+  const kolHar = e => { const r = kEl.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); kol.x = x / l; kol.y = y / l; kTop.style.transform = `translate(${kol.x * 33}px,${kol.y * 33}px)`; };
   kEl.addEventListener('pointerdown', e => { kEl.setPointerCapture(e.pointerId); kolHar(e); }); kEl.addEventListener('pointermove', e => kEl.hasPointerCapture(e.pointerId) && kolHar(e));
   const kolB = () => { kol.x = kol.y = 0; kTop.style.transform = ''; }; kEl.addEventListener('pointerup', kolB); kEl.addEventListener('pointercancel', kolB);
   $('bHizli').onclick = () => { hizliD = !hizliD; $('bHizli').setAttribute('aria-pressed', hizliD); }; $('bZipla').onpointerdown = () => zipla();
@@ -108,7 +108,7 @@ async function kur() {
     if (d.mod === 'surus') {
       if (Math.abs(arac.hiz) > 1.5 || arac.havada) return ipucu('Önce aracı durdurun');
       arac.hiz = 0; const c = Math.cos(arac.yon), s = Math.sin(arac.yon); const yn = arac.o.tx + 1.4; yaya.p.set(arac.p.x - yn * c, 0, arac.p.z + yn * s); yaya.p.y = yuks(yaya.p.x, yaya.p.z); yaya.vy = 0; yaya.v.set(0, 0); d.mod = 'yaya'; bak.yaw = arac.yon; bak.pitch = 0;
-      ipucu(dokunmatik ? 'Yürüyorsunuz. Yerçekimi Dünya’nın altıda biri, zıplamayı deneyin' : 'Yürüyorsunuz. Boşluk tuşuyla zıplayın, yerçekimi Dünya’nın altıda biri', 6);
+      ipucu(dokunmatik ? 'Yürüyorsunuz. Yerçekimi Dünya’nın altıda biri, zıplamayı deneyin. Araca dönmek için menüyü açın' : 'Yürüyorsunuz. Boşluk tuşuyla zıplayın, yerçekimi Dünya’nın altıda biri', 6);
     } else if (d.mod === 'yaya') { if (yaya.p.distanceTo(arac.p) > 6) return ipucu(`Araç ${Math.round(yaya.p.distanceTo(arac.p))} metre uzakta, yanına gidin`); d.mod = 'surus'; bak.yaw = 0; bak.pitch = .2; }
     $('bIn').textContent = d.mod === 'yaya' ? 'Araca bin' : 'Araçtan in'; $('bZipla').hidden = d.mod !== 'yaya';
   }
@@ -180,6 +180,11 @@ async function kur() {
   function kapat() { $('harita').hidden = $('ayar').hidden = $('garaj').hidden = $('kunye').hidden = true; tuval.focus({ preventScroll: true }); }
   document.querySelectorAll('[data-kapat]').forEach(b => b.onclick = kapat);
   $('buyuk').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); d.hedef = { id: 'hedef', ad: 'Hedef', x: sik(((e.clientX - r.left) / r.width - .5) * YAKIN, -SINIR + 10, SINIR - 10), z: sik(((e.clientY - r.top) / r.height - .5) * YAKIN, -SINIR + 10, SINIR - 10) }; buyuk(); };
+  // Telefonda düğmeler menüde durur, ayrıntılı değerler hıza dokununca açılır
+  const menu = a => { $('dugmeler').classList.toggle('acik', a); $('bMenu').setAttribute('aria-expanded', a); if (a && dokunmatik) { $('gosterge').classList.remove('acik'); $('gosterge').setAttribute('aria-expanded', false); } };
+  $('bMenu').onclick = () => menu(!$('dugmeler').classList.contains('acik')); $('dugmeler').addEventListener('click', () => menu(false));
+  addEventListener('pointerdown', e => { if (!e.target.closest?.('#dugmeler,#bMenu')) menu(false); });
+  if (dokunmatik) { const g = $('gosterge'), ac = () => g.setAttribute('aria-expanded', g.classList.toggle('acik')); g.setAttribute('role', 'button'); g.setAttribute('aria-expanded', false); g.setAttribute('aria-label', 'Sürüş değerleri'); g.tabIndex = 0; g.onclick = ac; g.onkeydown = e => { if (e.key === 'Enter') ac(); }; }
   $('mini').onclick = $('bHarita').onclick = haritaAc; $('bKamera').onclick = kameraDegis; $('bIn').onclick = inBin; $('bFar').onclick = farlar;
   const gunesM = () => { gunesYonu(d.saat, tmp); const y = Math.asin(tmp.y) / RAD; return y > -.3 ? Math.max(0, Math.round(y)) + '°' + (d.saat < 12 ? ' doğuda' : ' batıda') : 'battı'; };
   $('bAyar').onclick = () => { kapat(); tus.clear(); $('ayar').hidden = false; $('aSaat').value = d.saat; $('aSaatY').textContent = gunesM(); }; $('aSaat').oninput = e => { d.saat = +e.target.value % 24; $('aSaatY').textContent = gunesM(); }; $('aAkis').onchange = e => d.akis = +e.target.value; $('aSes').onchange = e => ses.ayar(e.target.checked);
