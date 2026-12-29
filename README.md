@@ -12,7 +12,7 @@ Apollo 17’nin ay arabası (LRV), Taurus-Littrow Vadisi’nin yörüngeden öl�
 python3 -m http.server 8000   # http://localhost:8000
 ```
 
-`index.html` dosyasını çift tıklayarak açmak çalışmaz (tarayıcı `file://` üzerinden veri okutmaz). Yayın `Dockerfile` ile yapılır (nginx, 80 portu).
+`index.html` dosyasını çift tıklayarak açmak çalışmaz (tarayıcı `file://` üzerinden veri okutmaz). Yayın `Dockerfile` ile yapılır (nginx, 80 portu); `main` dalına her gönderim Coolify üzerinden siteye çıkar.
 
 ## Dosyalar
 
