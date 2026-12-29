@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ay gezintisi: Apollo 17 vadisinde ay arabası sürün</title>
+<meta name="description" content="Ay arabasına binin, Apollo 17’nin indiği Taurus-Littrow Vadisi’nde sürün. NASA’nın yörüngeden ölçtüğü gerçek Ay yüzeyi, tarayıcınızda.">
+<meta name="author" content="Tevfik Uyar">
+<meta name="theme-color" content="#111214">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://moon.acikbilim.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Açık Bilim">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:url" content="https://moon.acikbilim.com/">
+<meta property="og:title" content="Ay gezintisi: Apollo 17 vadisinde ay arabası sürün">
+<meta property="og:description" content="Ay arabasına binin, Apollo 17’nin indiği Taurus-Littrow Vadisi’nde sürün. NASA’nın yörüngeden ölçtüğü gerçek Ay yüzeyi, tarayıcınızda.">
+<meta property="og:image" content="https://moon.acikbilim.com/gorsel/kart-1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ay yüzeyinde ay arabası ve Ay gezintisi başlığı">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ay gezintisi: Apollo 17 vadisinde ay arabası sürün">
+<meta name="twitter:description" content="Ay arabasına binin, Apollo 17’nin indiği Taurus-Littrow Vadisi’nde sürün. NASA’nın yörüngeden ölçtüğü gerçek Ay yüzeyi, tarayıcınızda.">
+<meta name="twitter:image" content="https://moon.acikbilim.com/gorsel/kart-1.jpg">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Ay gezintisi","url":"https://moon.acikbilim.com/","description":"Ay arabasına binin, Apollo 17’nin indiği Taurus-Littrow Vadisi’nde sürün. NASA’nın yörüngeden ölçtüğü gerçek Ay yüzeyi, tarayıcınızda.","image":"https://moon.acikbilim.com/gorsel/kart-1.jpg","inLanguage":"tr","applicationCategory":"EducationalApplication","operatingSystem":"Web tarayıcısı","browserRequirements":"WebGL 2 ve JavaScript gerekir","isAccessibleForFree":true,"author":{"@type":"Person","name":"Tevfik Uyar","url":"https://tevfikuyar.com"}}
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2715%27 fill=%27%23c9c7c0%27/%3E%3Ccircle cx=%2711%27 cy=%2712%27 r=%274%27 fill=%27%238f8d87%27/%3E%3Ccircle cx=%2721%27 cy=%2720%27 r=%273%27 fill=%27%238f8d87%27/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="gorsel/simge-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="sahne" tabindex="0" aria-label="Ay yüzeyi, 3B görünüm"></canvas>
+
+<div id="arayuz" hidden>
+  <div id="pusula" aria-hidden="true"><canvas id="serit"></canvas></div>
+  <div id="gosterge">
+    <div class="hiz"><b id="hiz">0</b><span>km/sa</span></div>
+    <dl><dt>Güneş</dt><dd id="saat"></dd><dt>Yükselti</dt><dd id="yukselti"></dd><dt>Eğim</dt><dd id="egim"></dd><dt>Ay modülüne</dt><dd id="modul"></dd><dt>Konum</dt><dd id="konum"></dd></dl>
+  </div>
+  <button id="mini" aria-label="Haritayı aç"><canvas id="miniT"></canvas></button>
+  <nav id="dugmeler">
+    <button id="bArac">Araçlar</button><button id="bKamera">Kamera</button><button id="bIn">Araçtan in</button><button id="bFar">Farlar</button><button id="bHarita">Harita</button><button id="bAyar">Ayarlar</button>
+  </nav>
+  <div id="kol"><i></i></div>
+  <button id="bHizli">Hızlı</button>
+  <button id="bZipla" hidden>Zıpla</button>
+  <p id="ipucu" role="status"></p>
+  <section id="kart" hidden aria-live="polite"><p id="kartUst"></p><h2></h2><p id="kartBilgi"></p><button id="kartKapat">Kapat</button></section>
+</div>
+
+<section id="harita" class="panel" hidden aria-label="Harita">
+  <div class="kap"><canvas id="buyuk"></canvas></div>
+  <div class="yan"><header><h2>Harita</h2><button data-kapat>Kapat</button></header>
+    <p>Haritaya dokunarak hedef koyun. Kuzey yukarıda, kenar uzunluğu 10 km.</p><p class="rota">Kesikli çizgiler Apollo 17 mürettebatının izlediği yol: <i style="--r:#7fd1c0">birinci gezi</i> <i style="--r:#f0c45c">ikinci gezi</i> <i style="--r:#e58fb0">üçüncü gezi</i></p><ul id="liste"></ul></div>
+</section>
+
+<section id="garaj" class="panel dar" hidden aria-label="Araçlar">
+  <header><h2>Araçlar</h2><button data-kapat>Kapat</button></header>
+  <p class="kaynak">Boyutlar gerçeğe yakın, hızlar oyun için çok artırılmıştır.</p>
+  <label class="sat" for="aKendi"><input id="aKendi" type="checkbox" checked> Aracın kendi iniş noktasına git</label>
+  <ul id="aracListe"></ul>
+</section>
+
+<section id="ayar" class="panel dar" hidden aria-label="Ayarlar">
+  <header><h2>Ayarlar</h2><button data-kapat>Kapat</button></header>
+  <label for="aSaat">Güneşin konumu <output id="aSaatY"></output></label><input id="aSaat" type="range" min="5.5" max="29.5" step="0.05">
+  <label for="aAkis">Zamanın akışı</label><select id="aAkis"><option value="0">Durdur</option><option value="0.0000094072" selected>Gerçek hız (bir Ay günü 29,5 Dünya günü)</option><option value="0.0066667">Bir Ay günü 1 saat</option><option value="0.04">Bir Ay günü 10 dakika</option></select>
+  <label for="aKalite">Görüntü kalitesi</label><select id="aKalite"><option value="0.7">Düşük</option><option value="1">Orta</option><option value="2">Yüksek</option></select>
+  <label class="sat" for="aSes"><input id="aSes" type="checkbox" checked> Giysi, motor ve telsiz sesi</label>
+  <h3>Klavye</h3>
+  <dl class="tus"><dt>W A S D veya oklar</dt><dd>Sür, yürü</dd><dt>Shift</dt><dd>Hızlan</dd><dt>Boşluk</dt><dd>Fren, yürürken zıpla</dd><dt>Fare sürükle, tekerlek</dt><dd>Bak, yakınlaş</dd><dt>C</dt><dd>Kamera değiştir</dd><dt>E</dt><dd>Araçtan in, araca bin</dd><dt>L, M, R</dt><dd>Farlar, harita, aracı düzelt</dd></dl>
+  <p class="kaynak sec"><button data-kunye>Künye ve veri kaynakları</button></p>
+</section>
+
+<section id="kunye" class="panel dar" hidden aria-label="Künye ve veri kaynakları">
+  <header><h2>Künye</h2><button data-kapat>Kapat</button></header>
+  <h3>Tasarlayan ve geliştiren</h3>
+  <p><a href="https://tevfikuyar.com" target="_blank" rel="noopener">Tevfik Uyar</a> (tevfikuyar.com)</p>
+  <p>Ay gezintisi, Tevfik Uyar’ın fikri ve projesidir; <a href="https://mars.acikbilim.com" target="_blank" rel="noopener">Mars gezintisi</a>’nin kardeşidir. Apollo 17’nin ay arabasını, gerçekten sürüldüğü vadinin ölçülmüş arazisinde sürdürür.</p>
+  <ul>
+    <li><b>Gerçek arazi.</b> NASA ve USGS arşivlerindeki yörünge ölçümlerini 10 × 10 kilometrelik, sürülebilir bir vadiye dönüştürdü. Yükseklikler abartısızdır.</li>
+    <li><b>Sürüş ve yürüyüş.</b> Ay yerçekiminde dört tekerlekli arabayı, araçtan inip yürümeyi ve zıplamayı kurdu.</li>
+    <li><b>Bilimsel içerik.</b> Mürettebatın izlediği yolu, bütün durakları ve gökteki Dünya’yı gerçek yerlerine koydu; neyin gerçek, neyin temsilî olduğunu ayırdı.</li>
+    <li><b>Oyun ve arayüz.</b> Haritayı, kameraları, göstergeleri, sesleri ve telefon kumandasını hazırladı.</li>
+  </ul>
+  <p>Projede kullanılan veriler, bilgiler ve yazılım:</p>
+  <h3>Sürüş alanı</h3>
+  <ul>
+    <li><b>Yükseklik, görüntü, duraklar ve rota.</b> Lunar Reconnaissance Orbiter (LROC NAC) görüntülerinden 1,5 m yükseklik modeli, 50 cm görüntü mozaiği, denetim noktaları ve mürettebatın izlediği yol. I. Haase, M. Wählisch, P. Gläser, J. Oberst, M. S. Robinson, “Coordinates and Maps of the Apollo 17 Landing Site”, <a href="https://doi.org/10.1029/2018EA000408" target="_blank" rel="noopener">Earth and Space Science, 2019</a>. NASA/GSFC/Arizona State University, TU Berlin, DLR.</li>
+  </ul>
+  <h3>Çevre arazi</h3>
+  <ul>
+    <li><b>Yükseklik.</b> LRO lazer yükseklik ölçeri (LOLA) ile Kaguya Arazi Kamerası’nın birleşik modeli, yaklaşık 60 m. NASA/GSFC, JAXA.</li>
+    <li><b>Görüntü.</b> LROC WAC küresel mozaiği, 100 m. NASA/GSFC/Arizona State University.</li>
+  </ul>
+  <p>Dosyaların tümü <a href="https://astrogeology.usgs.gov" target="_blank" rel="noopener">USGS Astrogeology Bilim Merkezi</a>’nin açık arşivlerinden alındı. Gökteki Dünya’nın yüzeyi: NASA Blue Marble.</p>
+  <h3>Bilgiler</h3>
+  <p>Araç ölçüleri, tarihler ve durak bilgileri NASA’nın yayımladığı Apollo 17 belgelerine dayanır. Bu sayfa bu kurumlara bağlı değildir.</p>
+  <h3>Gerçek olmayanlar</h3>
+  <p>Birkaç metreden küçük kraterler, taşlar, duraklardaki büyük kayaların biçimi, yıldızların yerleri, Dünya’nın bulutları ve sesler bilgisayar üretimidir. Araç modelleri sadeleştirilmiştir. Arabanın hızı oyun için artırıldı, gerçeği saatte 13 kilometre dolayındaydı; farı da yoktu. Gece, gözle görülecek kadar aydınlatıldı.</p>
+  <h3>Yazılım</h3>
+  <p><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT lisansı). Yazı tipi Saira Semi Condensed, Omnibus-Type (SIL Open Font License).</p>
+  <h3>Teşekkür</h3>
+  <p><a href="https://github.com/melihkarakelle" target="_blank" rel="noopener">Melih Karakelle</a>, Mars gezintisi’nin görüntüsünü baştan sona yenilemişti. O çalışmanın bir kısmı burada da kullanılıyor:</p>
+  <ul>
+    <li><b>Yüzey ve taşlar.</b> Zemin dokusunu üreten ve taşları şekillendirip yerleştiren düzen.</li>
+    <li><b>Işık ve görüntü.</b> Temas gölgesi, parıltı ve renk işleme; görüntü kalitesi düzeyleri.</li>
+    <li><b>Malzemeler.</b> Metal, altın folyo ve tozlu yüzeyler.</li>
+  </ul>
+  <p>Eline sağlık Melih.</p>
+  <h3>Gizlilik</h3>
+  <p>Kaldığınız yer ve keşifleriniz yalnızca kendi tarayıcınızda saklanır. Sayfa Cloudflare üzerinden sunulur, yazı tipi Google Fonts’tan yüklenir; açılırken IP adresiniz bu hizmetlere ulaşır.</p>
+</section>
+
+<div id="gecis" hidden role="status"><p id="gecisYazi"></p><i></i></div>
+
+<main id="giris">
+  <div><h1>Ay gezintisi</h1>
+  <p>Aralık 1972, Taurus-Littrow Vadisi: insanların Ay’da yürüdüğü son yer. Apollo 17’nin ay arabasına binin, mürettebatın gittiği duraklara sürün. 10 × 10 kilometrelik arazi, yörüngeden ölçülmüş gerçek Ay yüzeyi.</p>
+  <div id="secim" role="group" aria-label="Araç seçin"></div><p id="secimBilgi"></p>
+  <div class="alt"><button id="basla" disabled><span id="yukle">Arazi yükleniyor</span></button><button data-kunye>Künye ve veri kaynakları</button></div></div>
+</main>
+<noscript><p style="position:fixed;top:0;padding:20px">Ay gezintisi için tarayıcınızda JavaScript açık olmalı.</p></noscript>
+<script type="module" src="js/oyun.js"></script>
+</body>
+</html>
