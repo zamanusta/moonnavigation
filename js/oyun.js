@@ -315,6 +315,7 @@ async function kur() {
     let g = d.mod === 'giris' ? 0 : 1; const y = gok.dunyaY, k = kam.position;
     if (g > .05) { for (let u = 40; u < 30000 && y.y < .6; u *= 1.25) if (yuks(k.x + y.x * u, k.z + y.z * u) > k.y + y.y * u) { g = 0; break; } }
     if (g > .05) { dv.copy(k).addScaledVector(y, 1000).project(kam); if (dv.z > 1 || Math.abs(dv.x) > .97 || Math.abs(dv.y) > .95) g = 0; }
+    const ad = gok.evre < .02 ? 'Dünya (gece yüzü)' : 'Dünya'; if (dunyaE.textContent !== ad) dunyaE.textContent = ad;     // Güneş'e yakınken karanlıktır
     dunyaE.style.opacity = g > .05 ? g * .75 : 0; if (g > .05) dunyaE.style.transform = `translate(${((dv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - dv.y) / 2 * innerHeight).toFixed(1)}px)`;
   }
   function adim(dt) {

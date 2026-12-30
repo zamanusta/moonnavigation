@@ -9,8 +9,10 @@ export const AYGUNU = 29.530589 * 24;     // bir Ay günü, Dünya saati
 export function gunesYonu(saat, v = new T.Vector3()) {
   const E = dunya.la * RAD, H = (saat - 12) / 12 * Math.PI; return v.set(-Math.sin(H), Math.cos(E) * Math.cos(H), Math.sin(E) * Math.cos(H));
 }
-// Dünya, Ay'ın 0 enlem 0 boylamının tepesindedir (salınım sayılmaz)
-export function dunyaYonu(v = new T.Vector3()) { const a = dunya.la * RAD, o = dunya.lo * RAD; return v.set(-Math.sin(o), Math.cos(a) * Math.cos(o), Math.sin(a) * Math.cos(o)); }
+// Dünya, Ay'ın 0 boylamının tepesindedir. Ay'ın yörüngesi eğik olduğundan Güneş çoğu ay Dünya'nın önünden değil yanından geçer;
+// Aralık 1972'deki yeni ayda aralık yaklaşık 3 dereceydi (düğüm boylamından hesap). O kadar kuzeyde, sabit tutulur.
+const DENLEM = 3 * RAD;
+export function dunyaYonu(v = new T.Vector3()) { const a = dunya.la * RAD, o = dunya.lo * RAD; const b = DENLEM, c = Math.cos(b), s = Math.sin(b); return v.set(-c * Math.sin(o), Math.cos(a) * c * Math.cos(o) + Math.sin(a) * s, Math.sin(a) * c * Math.cos(o) - Math.cos(a) * s); }
 const R = (r, g, b) => new T.Color().setRGB(r, g, b);
 const DYARI = .0166;                       // Dünya'nın görünen yarıçapı, radyan (0,95 derece)
 
